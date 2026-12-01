@@ -53,3 +53,12 @@ export function coveredBlocks(range: TimeRange, blockMinutes: number): number[] 
   for (let t = Math.floor(range.start / blockMs) * blockMs; t < range.end; t += blockMs) blocks.push(t);
   return blocks;
 }
+
+/** Splits a range into consecutive pieces no longer than `maxMs`, covering it exactly. */
+export function splitRange(range: TimeRange, maxMs: number): TimeRange[] {
+  const pieces: TimeRange[] = [];
+  for (let start = range.start; start < range.end; start += maxMs) {
+    pieces.push({ start, end: Math.min(start + maxMs, range.end) });
+  }
+  return pieces;
+}

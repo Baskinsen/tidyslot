@@ -5,6 +5,8 @@ export const DEFAULT_MEETING_DESCRIPTION = 'A video call to talk through a proje
 export const DEFAULT_LENGTHS: readonly number[] = [30];
 export const DEFAULT_MIN_NOTICE_HOURS = 12;
 export const DEFAULT_HORIZON_DAYS = 21;
+/** Longest span asked of Google free/busy in one call (it rejects somewhere past 90 days). */
+export const FREE_BUSY_MAX_DAYS = 60;
 export const LOCATION_LABEL = 'Google Meet';
 
 /** How long a slot stays claimed in the store after booking, covering calendar propagation lag. */

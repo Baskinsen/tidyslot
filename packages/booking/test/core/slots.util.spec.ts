@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { candidateSlots, coveredBlocks, findOfferedSlot, freeSlots } from '../../src/core/slots.util';
+import { candidateSlots, coveredBlocks, findOfferedSlot, freeSlots, splitRange } from '../../src/core/slots.util';
 import { resolveOptions } from '../../src/server/config/resolve-options';
 import { lagosOptions } from '../fixtures/options';
 
@@ -71,5 +71,21 @@ describe('coveredBlocks', () => {
       '2026-12-07T18:00:00.000Z',
       '2026-12-07T18:15:00.000Z',
     ]);
+  });
+});
+
+describe('splitRange', () => {
+  it('covers a long range with consecutive pieces no longer than the limit', () => {
+    const day = 86_400_000;
+    const pieces = splitRange({ start: 0, end: 150 * day }, 60 * day);
+    expect(pieces).toEqual([
+      { start: 0, end: 60 * day },
+      { start: 60 * day, end: 120 * day },
+      { start: 120 * day, end: 150 * day },
+    ]);
+  });
+
+  it('returns the range itself when it is short enough', () => {
+    expect(splitRange({ start: 5, end: 10 }, 100)).toEqual([{ start: 5, end: 10 }]);
   });
 });

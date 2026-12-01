@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { FREE_BUSY_MAX_DAYS } from '../../core/defaults';
+import { splitRange } from '../../core/slots.util';
+import { daysToMs } from '../../core/time.util';
 import { UpstreamError } from '../errors';
 import type { GoogleApiClient } from './google-api.client';
 import type { TimeRange } from '../../types/booking';
@@ -31,7 +34,14 @@ export class GoogleCalendarGateway implements CalendarGateway {
     private readonly calendarId: string,
   ) {}
 
+  /** Busy times across the range. Long ranges are split, since Google rejects spans over ~90 days. */
   async busy(range: TimeRange): Promise<readonly TimeRange[]> {
+    const chunks = splitRange(range, daysToMs(FREE_BUSY_MAX_DAYS));
+    const results = await Promise.all(chunks.map((chunk) => this.busyChunk(chunk)));
+    return results.flat();
+  }
+
+  private async busyChunk(range: TimeRange): Promise<readonly TimeRange[]> {
     const result = await this.api.request(
       `${API}/freeBusy`,
       {

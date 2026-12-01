@@ -39,7 +39,7 @@ export const booking = createBooking({
       fri: ['14:00-16:00'],
     },
     minNoticeHours: 12,                      // default 12
-    horizonDays: 21,                         // default 21
+    horizonDays: 60,                         // how far ahead; default 21, up to 365
   },
   calendar: googleCalendar({
     clientId: process.env.GOOGLE_CLIENT_ID!,
@@ -147,7 +147,7 @@ Body for `POST /bookings`: `{ start, length, name, email, note, timeZone }`.
 | `meeting.title` / `meeting.description` | "Book a call" | |
 | `meeting.lengths` / `meeting.defaultLength` | `[30]` | Minutes, multiples of 5 |
 | `availability.weekly` | required | `{ mon: ['09:00-17:00'], … }` in host time |
-| `availability.minNoticeHours` / `horizonDays` | 12 / 21 | |
+| `availability.minNoticeHours` / `horizonDays` | 12 / 21 | `horizonDays` up to 365. The widget's month arrows span today's month to the last free day |
 | `calendar` | required | `googleCalendar({...})`, or `memoryCalendar()` for local dev |
 | `store` | `memoryStore()` | Use `upstashStore(redis)` on serverless hosts |
 | `notifyHost` | `true` | Email the host about each booking |
