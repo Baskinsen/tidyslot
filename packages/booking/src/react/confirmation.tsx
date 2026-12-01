@@ -58,8 +58,13 @@ export function Confirmation({ endpoint, config, booking, email, timeZone }: Con
         href={icsUrl(endpoint, booking.eventId)}
         className="bk:mt-6 bk:inline-flex bk:items-center bk:gap-2 bk:rounded-lg bk:bg-accent bk:px-4 bk:py-2.5 bk:font-mono bk:text-[14px] bk:font-medium bk:text-accent-ink bk:transition-opacity bk:hover:opacity-90"
       >
-        <CalendarPlus className="bk:size-4" strokeWidth={1.5} aria-hidden /> Add to calendar
+        <CalendarPlus className="bk:size-4" strokeWidth={1.5} aria-hidden /> Add to Apple Calendar
       </a>
+      <p className="bk:mt-3 bk:max-w-[400px] bk:text-[13px] bk:leading-relaxed bk:text-muted">
+        <span className="bk:text-fg">Google Calendar?</span> It&apos;s added automatically from the invite, so
+        there&apos;s nothing to do. <span className="bk:text-fg">Apple Calendar or Outlook?</span> Use the button
+        above.
+      </p>
       {host.website ? (
         <a href={host.website.url} className="bk:mt-4 bk:font-mono bk:text-[13px] bk:text-muted bk:transition-colors bk:hover:text-fg">
           back to {host.website.label}
