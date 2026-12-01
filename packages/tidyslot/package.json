@@ -6,7 +6,7 @@
   "author": "Ayooluwa Babalola",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Baskinsen/booking.git",
+    "url": "git+https://github.com/Baskinsen/tidyslot.git",
     "directory": "packages/tidyslot"
   },
   "keywords": [
@@ -83,6 +83,6 @@
   },
   "homepage": "https://tidyslot.ayooluwa.me",
   "bugs": {
-    "url": "https://github.com/Baskinsen/booking/issues"
+    "url": "https://github.com/Baskinsen/tidyslot/issues"
   }
 }
