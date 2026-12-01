@@ -14,6 +14,7 @@ interface ConfirmationProps {
 export function Confirmation({ endpoint, config, booking, email, timeZone }: ConfirmationProps) {
   const { host, meeting } = config;
   const range = { start: Date.parse(booking.start), end: Date.parse(booking.end) };
+  const minutes = Math.round((range.end - range.start) / 60_000);
   return (
     <div className="bk:flex bk:animate-pop bk:flex-col bk:items-center bk:px-6 bk:py-14 bk:text-center">
       <span className="bk:grid bk:size-12 bk:place-items-center bk:rounded-full bk:border bk:border-line bk:bg-raised-2 bk:text-live">
@@ -27,7 +28,8 @@ export function Confirmation({ endpoint, config, booking, email, timeZone }: Con
         <div className="bk:flex bk:gap-4 bk:px-4 bk:py-3">
           <dt className="bk:w-16 bk:shrink-0 bk:font-mono bk:text-[12px] bk:leading-6 bk:text-faint">what</dt>
           <dd className="bk:text-fg">
-            {meeting.title} with {host.name}
+            {minutes} min call with {host.name}
+            <span className="bk:block bk:text-muted">{meeting.locationLabel}</span>
           </dd>
         </div>
         <div className="bk:flex bk:gap-4 bk:px-4 bk:py-3">
@@ -39,25 +41,25 @@ export function Confirmation({ endpoint, config, booking, email, timeZone }: Con
         </div>
         <div className="bk:flex bk:gap-4 bk:px-4 bk:py-3">
           <dt className="bk:w-16 bk:shrink-0 bk:font-mono bk:text-[12px] bk:leading-6 bk:text-faint">where</dt>
-          <dd className="bk:min-w-0 bk:break-all bk:text-fg">{booking.meetingUrl}</dd>
+          <dd className="bk:min-w-0 bk:break-all">
+            <a
+              href={booking.meetingUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="bk:inline-flex bk:items-start bk:gap-1.5 bk:text-fg bk:underline bk:decoration-line-strong bk:underline-offset-4 bk:transition-colors bk:hover:text-accent bk:hover:decoration-accent"
+            >
+              <Video className="bk:mt-1 bk:size-3.5 bk:shrink-0" strokeWidth={1.5} aria-hidden />
+              {booking.meetingUrl}
+            </a>
+          </dd>
         </div>
       </dl>
-      <div className="bk:mt-6 bk:flex bk:flex-wrap bk:items-center bk:justify-center bk:gap-3">
-        <a
-          href={booking.meetingUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="bk:inline-flex bk:items-center bk:gap-2 bk:rounded-lg bk:bg-accent bk:px-4 bk:py-2.5 bk:font-mono bk:text-[14px] bk:font-medium bk:text-accent-ink bk:transition-opacity bk:hover:opacity-90"
-        >
-          <Video className="bk:size-4" strokeWidth={1.5} aria-hidden /> Open {meeting.locationLabel}
-        </a>
-        <a
-          href={icsUrl(endpoint, booking.eventId)}
-          className="bk:inline-flex bk:items-center bk:gap-2 bk:rounded-lg bk:border bk:border-line bk:px-4 bk:py-2.5 bk:font-mono bk:text-[14px] bk:text-fg bk:transition-colors bk:hover:border-line-strong bk:hover:bg-raised-2"
-        >
-          <CalendarPlus className="bk:size-4" strokeWidth={1.5} aria-hidden /> Add to calendar (.ics)
-        </a>
-      </div>
+      <a
+        href={icsUrl(endpoint, booking.eventId)}
+        className="bk:mt-6 bk:inline-flex bk:items-center bk:gap-2 bk:rounded-lg bk:bg-accent bk:px-4 bk:py-2.5 bk:font-mono bk:text-[14px] bk:font-medium bk:text-accent-ink bk:transition-opacity bk:hover:opacity-90"
+      >
+        <CalendarPlus className="bk:size-4" strokeWidth={1.5} aria-hidden /> Add to calendar
+      </a>
       {host.website ? (
         <a href={host.website.url} className="bk:mt-4 bk:font-mono bk:text-[13px] bk:text-muted bk:transition-colors bk:hover:text-fg">
           back to {host.website.label}
