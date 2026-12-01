@@ -1,6 +1,6 @@
 {
   "name": "tidyslot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Self-hosted booking for your own site: Google Calendar free/busy, Google Meet links, double-booking protection, Apple Calendar .ics and a React widget.",
   "license": "MIT",
   "author": "Ayooluwa Babalola",
@@ -37,7 +37,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "tidyslot-google-auth": "./dist/cli.js"
+    "tidyslot-google-auth": "dist/cli.js"
   },
   "files": [
     "dist",
