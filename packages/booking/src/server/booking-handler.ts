@@ -2,6 +2,9 @@ import { MAX_BODY_BYTES } from '../core/defaults';
 import { bookingRequestSchema, meetingLengthSchema } from './booking/booking-schema';
 import { errorResponse, toErrorResponse } from './http.util';
 import type { SlotsResponse } from '../types/booking';
+
+/** Calendar event ids are base32hex for Google; allow a safe superset. */
+const EVENT_ID = /^[A-Za-z0-9_-]{1,1024}$/;
 import type { BookingHandlerDeps } from '../types/internal';
 
 
@@ -9,6 +12,7 @@ import type { BookingHandlerDeps } from '../types/internal';
  * HTTP transport for the booking API, mounted under any base path:
  *   GET  {base}/config          public host and meeting settings
  *   GET  {base}/slots?length=30 free slot starts
+ *   GET  {base}/ics?event=ID    .ics file for a booked event (opens Apple Calendar on iOS)
  *   POST {base}/bookings        book a slot
  * Uses only Web Request/Response, so it runs in Next.js route handlers, Remix, Hono and others.
  */
@@ -28,6 +32,7 @@ export class BookingHandler {
     try {
       if (resource === 'config') return Response.json(this.deps.config.public);
       if (resource === 'slots') return await this.slots(request, url);
+      if (resource === 'ics') return await this.ics(request, url);
       return errorResponse('NOT_FOUND', 'Unknown booking endpoint.');
     } catch (err) {
       return toErrorResponse(err, this.deps.logger);
@@ -60,6 +65,25 @@ export class BookingHandler {
       slots: slots.map((s) => new Date(s.start).toISOString()),
     };
     return Response.json(body, { headers: { 'cache-control': 'no-store' } });
+  }
+
+  private async ics(request: Request, url: URL): Promise<Response> {
+    const eventId = url.searchParams.get('event') ?? '';
+    if (!EVENT_ID.test(eventId)) return errorResponse('INVALID_INPUT', 'event must be a booking event id.');
+
+    const allowed = await this.deps.rateLimiter.allow('ics', this.deps.clientKey(request), this.deps.config.rateLimits.slots);
+    if (!allowed) return errorResponse('RATE_LIMITED', 'Too many requests. Please wait a minute.');
+
+    const ics = await this.deps.service.icsFor(eventId);
+    if (!ics) return errorResponse('NOT_FOUND', 'No such booking.');
+    // Served inline as text/calendar so Safari on iOS and macOS offers "Add to Calendar".
+    return new Response(ics, {
+      headers: {
+        'content-type': 'text/calendar; charset=utf-8',
+        'content-disposition': 'inline; filename="call.ics"',
+        'cache-control': 'private, no-store',
+      },
+    });
   }
 
   private async book(request: Request, url: URL): Promise<Response> {

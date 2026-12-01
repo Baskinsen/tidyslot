@@ -66,7 +66,7 @@ function BookingFlow({ endpoint, config }: BookingFlowProps) {
   if (booked) {
     return (
       <Card>
-        <Confirmation config={config} booking={booked.booking} email={booked.email} timeZone={timeZone} />
+        <Confirmation endpoint={endpoint} config={config} booking={booked.booking} email={booked.email} timeZone={timeZone} />
       </Card>
     );
   }

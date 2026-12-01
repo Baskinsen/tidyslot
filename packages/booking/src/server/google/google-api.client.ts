@@ -60,7 +60,9 @@ export class GoogleApiClient {
     }
     const text = await response.text();
     if (!response.ok) {
-      throw new UpstreamError('google', `${response.status} from ${url}: ${text.slice(0, 500)}`);
+      throw new UpstreamError('google', `${response.status} from ${url}: ${text.slice(0, 500)}`, {
+        status: response.status,
+      });
     }
     try {
       return text ? (JSON.parse(text) as unknown) : {};

@@ -40,6 +40,8 @@ export interface ConfirmedBooking {
   readonly end: string;
   readonly meetingUrl: string;
   readonly eventId: string;
+  /** iCalendar UID, so an .ics copy merges with the emailed invite instead of duplicating it. */
+  readonly icalUid: string;
 }
 
 export interface SlotsResponse {

@@ -1,8 +1,10 @@
 import { SLOT_BLOCK_MINUTES, SLOT_HOLD_SECONDS } from '../../core/defaults';
 import { eventDescription, eventSummary, hostNotification } from '../../core/booking-text.util';
+import { buildIcs } from '../../core/ics.util';
 import { candidateSlots, coveredBlocks, findOfferedSlot, freeSlots } from '../../core/slots.util';
 import { BookingError, UpstreamError } from '../errors';
 import type { BookingRequest, ConfirmedBooking, MeetingLength, TimeRange } from '../../types/booking';
+import type { CreatedCalendarEvent } from '../../types/calendar';
 import type { BookingServiceDeps } from '../../types/internal';
 
 /**
@@ -35,7 +37,7 @@ export class BookingService {
     const keys = coveredBlocks(slot, SLOT_BLOCK_MINUTES).map((block) => `bk:${this.deps.host.email}:slot:${block}`);
     await this.claim(keys);
 
-    let created: { id: string; meetingUrl: string };
+    let created: CreatedCalendarEvent;
     try {
       const busy = await this.calendarCall(() => this.deps.calendar.busy(slot));
       if (busy.length > 0) throw new BookingError('SLOT_TAKEN', 'Someone just took that time. Please pick another.');
@@ -62,7 +64,24 @@ export class BookingService {
       end: new Date(slot.end).toISOString(),
       meetingUrl: created.meetingUrl,
       eventId: created.id,
+      icalUid: created.icalUid,
     };
+  }
+
+  /** An .ics file for a booked event, or undefined if the event is unknown or not one of ours. */
+  async icsFor(eventId: string): Promise<string | undefined> {
+    const event = await this.calendarCall(() => this.deps.calendar.bookedEvent(eventId));
+    if (!event) return undefined;
+    const minutes = Math.round((event.range.end - event.range.start) / 60_000);
+    return buildIcs({
+      uid: event.icalUid,
+      start: event.range.start,
+      end: event.range.end,
+      summary: `${minutes} min call with ${this.deps.host.name}`,
+      description: `Join: ${event.meetingUrl}`,
+      url: event.meetingUrl,
+      reminderMinutes: 15,
+    });
   }
 
   /** Claims every block or none. Keys expire on their own once the calendar is the record. */

@@ -1,15 +1,17 @@
-import { CalendarCheck2, Video } from 'lucide-react';
+import { CalendarCheck2, CalendarPlus, Video } from 'lucide-react';
+import { icsUrl } from './api-client';
 import { formatRange, timeZoneLabel } from '../core/format.util';
 import type { ConfirmedBooking, PublicBookingConfig } from '../types/booking';
 
 interface ConfirmationProps {
+  readonly endpoint: string;
   readonly config: PublicBookingConfig;
   readonly booking: ConfirmedBooking;
   readonly email: string;
   readonly timeZone: string;
 }
 
-export function Confirmation({ config, booking, email, timeZone }: ConfirmationProps) {
+export function Confirmation({ endpoint, config, booking, email, timeZone }: ConfirmationProps) {
   const { host, meeting } = config;
   const range = { start: Date.parse(booking.start), end: Date.parse(booking.end) };
   return (
@@ -40,14 +42,22 @@ export function Confirmation({ config, booking, email, timeZone }: ConfirmationP
           <dd className="bk:min-w-0 bk:break-all bk:text-fg">{booking.meetingUrl}</dd>
         </div>
       </dl>
-      <a
-        href={booking.meetingUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="bk:mt-6 bk:inline-flex bk:items-center bk:gap-2 bk:rounded-lg bk:bg-accent bk:px-4 bk:py-2.5 bk:font-mono bk:text-[14px] bk:font-medium bk:text-accent-ink bk:transition-opacity bk:hover:opacity-90"
-      >
-        <Video className="bk:size-4" strokeWidth={1.5} aria-hidden /> Open {meeting.locationLabel}
-      </a>
+      <div className="bk:mt-6 bk:flex bk:flex-wrap bk:items-center bk:justify-center bk:gap-3">
+        <a
+          href={booking.meetingUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="bk:inline-flex bk:items-center bk:gap-2 bk:rounded-lg bk:bg-accent bk:px-4 bk:py-2.5 bk:font-mono bk:text-[14px] bk:font-medium bk:text-accent-ink bk:transition-opacity bk:hover:opacity-90"
+        >
+          <Video className="bk:size-4" strokeWidth={1.5} aria-hidden /> Open {meeting.locationLabel}
+        </a>
+        <a
+          href={icsUrl(endpoint, booking.eventId)}
+          className="bk:inline-flex bk:items-center bk:gap-2 bk:rounded-lg bk:border bk:border-line bk:px-4 bk:py-2.5 bk:font-mono bk:text-[14px] bk:text-fg bk:transition-colors bk:hover:border-line-strong bk:hover:bg-raised-2"
+        >
+          <CalendarPlus className="bk:size-4" strokeWidth={1.5} aria-hidden /> Add to calendar (.ics)
+        </a>
+      </div>
       {host.website ? (
         <a href={host.website.url} className="bk:mt-4 bk:font-mono bk:text-[13px] bk:text-muted bk:transition-colors bk:hover:text-fg">
           back to {host.website.label}

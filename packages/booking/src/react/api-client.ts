@@ -29,6 +29,11 @@ function apiUrl(endpoint: string, resource: string): string {
   return `${endpoint.replace(/\/+$/, '')}/${resource}`;
 }
 
+/** Link to the server-built .ics for a booking; a real URL so iOS Safari offers "Add to Calendar". */
+export function icsUrl(endpoint: string, eventId: string): string {
+  return `${apiUrl(endpoint, 'ics')}?event=${encodeURIComponent(eventId)}`;
+}
+
 export async function fetchConfig(endpoint: string, signal: AbortSignal): Promise<PublicBookingConfig> {
   const response = await fetch(apiUrl(endpoint, 'config'), { signal });
   return readJson<PublicBookingConfig>(response);

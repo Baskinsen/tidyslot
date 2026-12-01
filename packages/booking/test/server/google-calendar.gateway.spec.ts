@@ -48,3 +48,36 @@ describe('GoogleCalendarGateway.busy', () => {
     expect(busy).toHaveLength(4);
   });
 });
+
+describe('GoogleCalendarGateway.bookedEvent', () => {
+  function stubEvent(status: number, event: object) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('oauth2.googleapis.com/token')
+          ? Response.json({ access_token: 't', expires_in: 3600 })
+          : Response.json(event, { status }),
+      ),
+    );
+    return new GoogleCalendarGateway(new GoogleApiClient({ clientId: 'i', clientSecret: 's', refreshToken: 'r' }), 'primary');
+  }
+  const base = {
+    id: 'ev1',
+    iCalUID: 'ev1@google.com',
+    start: { dateTime: '2027-01-04T18:00:00Z' },
+    end: { dateTime: '2027-01-04T18:30:00Z' },
+    hangoutLink: 'https://meet.google.com/abc-defg-hij',
+  };
+
+  it('returns events this app created', async () => {
+    const gateway = stubEvent(200, { ...base, extendedProperties: { private: { bookedVia: '@baskinsen/booking' } } });
+    expect(await gateway.bookedEvent('ev1')).toMatchObject({ icalUid: 'ev1@google.com' });
+  });
+
+  it("refuses the host's other events, cancelled events and missing ones", async () => {
+    expect(await stubEvent(200, base).bookedEvent('ev1')).toBeUndefined();
+    const cancelled = { ...base, status: 'cancelled', extendedProperties: { private: { bookedVia: '@baskinsen/booking' } } };
+    expect(await stubEvent(200, cancelled).bookedEvent('ev1')).toBeUndefined();
+    expect(await stubEvent(404, { error: { message: 'Not Found' } }).bookedEvent('ev1')).toBeUndefined();
+  });
+});

@@ -5,7 +5,7 @@ import { daysToMs } from '../../core/time.util';
 import { UpstreamError } from '../errors';
 import type { GoogleApiClient } from './google-api.client';
 import type { TimeRange } from '../../types/booking';
-import type { CalendarGateway, CreatedCalendarEvent, NewCalendarEvent } from '../../types/calendar';
+import type { BookedEvent, CalendarGateway, CreatedCalendarEvent, NewCalendarEvent } from '../../types/calendar';
 
 const API = 'https://www.googleapis.com/calendar/v3';
 
@@ -19,8 +19,17 @@ const FreeBusyResponse = z.object({
   ),
 });
 
+/** Marks events this app created, so /ics never serves the host's other events. */
+const MARKER_KEY = 'bookedVia';
+const MARKER_VALUE = '@baskinsen/booking';
+
 const EventResponse = z.object({
   id: z.string(),
+  iCalUID: z.string(),
+  status: z.string().optional(),
+  start: z.object({ dateTime: z.string().optional() }).optional(),
+  end: z.object({ dateTime: z.string().optional() }).optional(),
+  extendedProperties: z.object({ private: z.record(z.string(), z.string()).optional() }).optional(),
   hangoutLink: z.string().optional(),
   conferenceData: z
     .object({ entryPoints: z.array(z.object({ entryPointType: z.string(), uri: z.string() })).optional() })
@@ -78,6 +87,7 @@ export class GoogleCalendarGateway implements CalendarGateway {
           conferenceData: {
             createRequest: { requestId: event.requestId, conferenceSolutionKey: { type: 'hangoutsMeet' } },
           },
+          extendedProperties: { private: { [MARKER_KEY]: MARKER_VALUE } },
           reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }, { method: 'email', minutes: 60 }] },
         },
       },
@@ -86,6 +96,27 @@ export class GoogleCalendarGateway implements CalendarGateway {
     const meetingUrl =
       created.hangoutLink ?? created.conferenceData?.entryPoints?.find((e) => e.entryPointType === 'video')?.uri;
     if (!meetingUrl) throw new UpstreamError('google-calendar', `event ${created.id} was created without a Meet link`);
-    return { id: created.id, meetingUrl };
+    return { id: created.id, icalUid: created.iCalUID, meetingUrl };
+  }
+
+  async bookedEvent(id: string): Promise<BookedEvent | undefined> {
+    let event: z.infer<typeof EventResponse>;
+    try {
+      event = await this.api.request(
+        `${API}/calendars/${encodeURIComponent(this.calendarId)}/events/${encodeURIComponent(id)}`,
+        { method: 'GET' },
+        EventResponse,
+      );
+    } catch (err) {
+      if (err instanceof UpstreamError && (err.status === 404 || err.status === 410)) return undefined;
+      throw err;
+    }
+    const start = event.start?.dateTime;
+    const end = event.end?.dateTime;
+    const meetingUrl =
+      event.hangoutLink ?? event.conferenceData?.entryPoints?.find((e) => e.entryPointType === 'video')?.uri;
+    const ours = event.extendedProperties?.private?.[MARKER_KEY] === MARKER_VALUE;
+    if (!ours || event.status === 'cancelled' || !start || !end || !meetingUrl) return undefined;
+    return { id: event.id, icalUid: event.iCalUID, range: { start: Date.parse(start), end: Date.parse(end) }, meetingUrl };
   }
 }

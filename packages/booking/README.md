@@ -134,7 +134,8 @@ Don't want the Gmail heads-up? Use `googleCalendar({ ..., sendHostEmail: false }
 | --- | --- |
 | `GET {endpoint}/config` | Public host and meeting settings (never your email or secrets) |
 | `GET {endpoint}/slots?length=30` | `{ slots: string[] }`: free starts in UTC |
-| `POST {endpoint}/bookings` | `201` with `{ start, end, meetingUrl }`, or `409` taken, `422` invalid, `429` rate-limited |
+| `POST {endpoint}/bookings` | `201` with `{ start, end, meetingUrl, eventId, icalUid }`, or `409` taken, `422` invalid, `429` rate-limited |
+| `GET {endpoint}/ics?event=ID` | The booked event as an `.ics` file. Behind the widget's "Add to calendar" button; iOS and macOS Safari open it in Apple Calendar |
 
 Body for `POST /bookings`: `{ start, length, name, email, note, timeZone }`.
 
@@ -154,6 +155,15 @@ Body for `POST /bookings`: `{ start, length, name, email, note, timeZone }`.
 | `rateLimit.bookings` / `rateLimit.slots` | 5/hour + 15/day, 30/min | Per client |
 | `clientKey` | first `x-forwarded-for` | How clients are told apart for rate limits |
 | `logger` | JSON to console | Anything with `info/warn/error(context, message)`, e.g. pino |
+
+## Apple Calendar and other calendars
+
+Visitors don't need Google. Google's invite email carries a standard `.ics`, which Apple Mail and
+Calendar on Mac and iPhone open directly. The confirmation screen also has an **Add to calendar
+(.ics)** button. It's a real link to `{endpoint}/ics`, so Safari on iOS shows Apple Calendar's "Add
+To Calendar" sheet. The file uses the same UID as Google's invite, so calendars treat the two as
+one event, not duplicates. The endpoint only serves events this library created: they carry a
+private marker, so the host's other events are never exposed.
 
 ## How double booking is prevented
 

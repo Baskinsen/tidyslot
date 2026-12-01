@@ -78,6 +78,21 @@ describe('createBooking handlers', () => {
     expect(codes).toEqual([422, 422, 429]);
   });
 
+  it('serves an .ics for a booked event, and 404 for unknown ones', async () => {
+    const { GET, POST } = api();
+    const created = await (await POST(post(booking))).json();
+
+    const res = await GET(new Request(`${BASE}/ics?event=${created.eventId}`));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('text/calendar; charset=utf-8');
+    const ics = await res.text();
+    expect(ics).toContain(`UID:${created.icalUid}`);
+    expect(ics).toContain('SUMMARY:30 min call with Ada Host');
+
+    expect((await GET(new Request(`${BASE}/ics?event=nope`))).status).toBe(404);
+    expect((await GET(new Request(`${BASE}/ics?event=../../etc`))).status).toBe(422);
+  });
+
   it('returns 404 for unknown resources', async () => {
     expect((await api().GET(new Request(`${BASE}/nope`))).status).toBe(404);
   });

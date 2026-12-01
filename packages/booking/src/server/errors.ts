@@ -15,14 +15,17 @@ export class BookingError extends Error {
 /** A call to Google (or another dependency) failed or returned something unexpected. */
 export class UpstreamError extends Error {
   readonly code = 'UPSTREAM';
+  /** HTTP status from the dependency, when it answered with an error. */
+  readonly status: number | undefined;
 
   constructor(
     readonly service: string,
     message: string,
-    options?: ErrorOptions,
+    options?: ErrorOptions & { status?: number },
   ) {
     super(`${service}: ${message}`, options);
     this.name = 'UpstreamError';
+    this.status = options?.status;
   }
 }
 

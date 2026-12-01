@@ -12,6 +12,16 @@ export interface NewCalendarEvent {
 
 export interface CreatedCalendarEvent {
   readonly id: string;
+  /** iCalendar UID of the event, shared by every invite and .ics copy of it. */
+  readonly icalUid: string;
+  readonly meetingUrl: string;
+}
+
+/** An event this booking app created, as read back for an .ics download. */
+export interface BookedEvent {
+  readonly id: string;
+  readonly icalUid: string;
+  readonly range: TimeRange;
   readonly meetingUrl: string;
 }
 
@@ -19,6 +29,8 @@ export interface CreatedCalendarEvent {
 export interface CalendarGateway {
   busy(range: TimeRange): Promise<readonly TimeRange[]>;
   createEvent(event: NewCalendarEvent): Promise<CreatedCalendarEvent>;
+  /** An event created by this app, or undefined if it is unknown, cancelled or someone else's. */
+  bookedEvent(id: string): Promise<BookedEvent | undefined>;
 }
 
 export interface OutgoingEmail {
