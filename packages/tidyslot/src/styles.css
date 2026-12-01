@@ -1,0 +1,141 @@
+/*
+ * tidyslot widget styles. Every utility is prefixed (`ts:`) and there is no global
+ * reset, so this sheet cannot restyle the host page. Retheme by overriding the --ts-* tokens
+ * on .ts-root (or a parent), e.g. `.ts-root { --ts-accent: #22c55e; }`.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(ts);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(ts);
+@source "./react";
+
+.ts-root {
+  --ts-bg: #0b0b0d;
+  --ts-raised: #131317;
+  --ts-raised-2: #1a1a20;
+  --ts-line: #23232a;
+  --ts-line-strong: #34343d;
+  --ts-fg: #ededef;
+  --ts-muted: #9a9aa3;
+  --ts-faint: #5e5e66;
+  --ts-accent: oklch(0.72 0.17 292);
+  --ts-accent-ink: #120c22;
+  --ts-live: #4ade80;
+  --ts-danger: #f87171;
+  color-scheme: dark;
+}
+
+.ts-root[data-ts-theme="light"] {
+  --ts-bg: #f7f6f2;
+  --ts-raised: #ffffff;
+  --ts-raised-2: #f0eee8;
+  --ts-line: #e4e1da;
+  --ts-line-strong: #d1cdc4;
+  --ts-fg: #17171b;
+  --ts-muted: #55555e;
+  --ts-faint: #8b8b93;
+  --ts-accent: oklch(0.55 0.2 292);
+  --ts-accent-ink: #ffffff;
+  --ts-live: #16a34a;
+  --ts-danger: #dc2626;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  .ts-root[data-ts-theme="system"] {
+    --ts-bg: #f7f6f2;
+    --ts-raised: #ffffff;
+    --ts-raised-2: #f0eee8;
+    --ts-line: #e4e1da;
+    --ts-line-strong: #d1cdc4;
+    --ts-fg: #17171b;
+    --ts-muted: #55555e;
+    --ts-faint: #8b8b93;
+    --ts-accent: oklch(0.55 0.2 292);
+    --ts-accent-ink: #ffffff;
+    --ts-live: #16a34a;
+    --ts-danger: #dc2626;
+    color-scheme: light;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--ts-bg);
+  --color-raised: var(--ts-raised);
+  --color-raised-2: var(--ts-raised-2);
+  --color-line: var(--ts-line);
+  --color-line-strong: var(--ts-line-strong);
+  --color-fg: var(--ts-fg);
+  --color-muted: var(--ts-muted);
+  --color-faint: var(--ts-faint);
+  --color-accent: var(--ts-accent);
+  --color-accent-ink: var(--ts-accent-ink);
+  --color-live: var(--ts-live);
+  --color-danger: var(--ts-danger);
+  --font-sans: var(--ts-sans, inherit);
+  --font-mono: var(--ts-mono, ui-monospace, "SF Mono", Menlo, monospace);
+}
+
+@theme {
+  --animate-pop: ts-pop 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes ts-pop {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* Scoped reset: just enough for the widget's own elements, nothing outside .ts-root. */
+@layer base {
+  .ts-root {
+    font-family: var(--ts-sans, inherit);
+    color: var(--ts-fg);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .ts-root *,
+  .ts-root *::before,
+  .ts-root *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--ts-line);
+  }
+  .ts-root :is(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    letter-spacing: inherit;
+  }
+  .ts-root button:not(:disabled) {
+    cursor: pointer;
+  }
+  .ts-root :is(ul, ol) {
+    list-style: none;
+  }
+  .ts-root :is(img, svg) {
+    display: block;
+    flex-shrink: 0;
+  }
+  .ts-root a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  .ts-root :focus-visible {
+    outline: 2px solid var(--ts-accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  .ts-root ::placeholder {
+    color: var(--ts-faint);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-root *,
+  .ts-root *::before,
+  .ts-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
