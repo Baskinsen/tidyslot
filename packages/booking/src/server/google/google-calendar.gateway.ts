@@ -1,0 +1,81 @@
+import { z } from 'zod';
+import { UpstreamError } from '../errors';
+import type { GoogleApiClient } from './google-api.client';
+import type { TimeRange } from '../../types/booking';
+import type { CalendarGateway, CreatedCalendarEvent, NewCalendarEvent } from '../../types/calendar';
+
+const API = 'https://www.googleapis.com/calendar/v3';
+
+const FreeBusyResponse = z.object({
+  calendars: z.record(
+    z.string(),
+    z.object({
+      busy: z.array(z.object({ start: z.string(), end: z.string() })).default([]),
+      errors: z.array(z.object({ reason: z.string() })).optional(),
+    }),
+  ),
+});
+
+const EventResponse = z.object({
+  id: z.string(),
+  hangoutLink: z.string().optional(),
+  conferenceData: z
+    .object({ entryPoints: z.array(z.object({ entryPointType: z.string(), uri: z.string() })).optional() })
+    .optional(),
+});
+
+/** Reads free/busy from and writes events (with Google Meet) to the owner's calendar. */
+export class GoogleCalendarGateway implements CalendarGateway {
+  constructor(
+    private readonly api: GoogleApiClient,
+    private readonly calendarId: string,
+  ) {}
+
+  async busy(range: TimeRange): Promise<readonly TimeRange[]> {
+    const result = await this.api.request(
+      `${API}/freeBusy`,
+      {
+        method: 'POST',
+        body: {
+          timeMin: new Date(range.start).toISOString(),
+          timeMax: new Date(range.end).toISOString(),
+          items: [{ id: this.calendarId }],
+        },
+      },
+      FreeBusyResponse,
+    );
+    const calendar = Object.values(result.calendars)[0];
+    if (!calendar || calendar.errors?.length) {
+      throw new UpstreamError('google-calendar', `free/busy failed: ${calendar?.errors?.map((e) => e.reason).join(', ')}`);
+    }
+    return calendar.busy.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) }));
+  }
+
+  async createEvent(event: NewCalendarEvent): Promise<CreatedCalendarEvent> {
+    const query = new URLSearchParams({ conferenceDataVersion: '1', sendUpdates: 'all' });
+    const created = await this.api.request(
+      `${API}/calendars/${encodeURIComponent(this.calendarId)}/events?${query}`,
+      {
+        method: 'POST',
+        body: {
+          summary: event.summary,
+          description: event.description,
+          start: { dateTime: new Date(event.range.start).toISOString(), timeZone: event.hostTimeZone },
+          end: { dateTime: new Date(event.range.end).toISOString(), timeZone: event.hostTimeZone },
+          attendees: [{ email: event.attendee.email, displayName: event.attendee.name }],
+          guestsCanModify: false,
+          guestsCanInviteOthers: true,
+          conferenceData: {
+            createRequest: { requestId: event.requestId, conferenceSolutionKey: { type: 'hangoutsMeet' } },
+          },
+          reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 30 }, { method: 'email', minutes: 60 }] },
+        },
+      },
+      EventResponse,
+    );
+    const meetingUrl =
+      created.hangoutLink ?? created.conferenceData?.entryPoints?.find((e) => e.entryPointType === 'video')?.uri;
+    if (!meetingUrl) throw new UpstreamError('google-calendar', `event ${created.id} was created without a Meet link`);
+    return { id: created.id, meetingUrl };
+  }
+}
